@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>예약 상세 | Parking Point</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="../data/parking-data.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="../js/supabase-config.js"></script>
+<script src="../js/app.js" defer></script>
+</head>
+<body data-page="reservation-detail" data-prefix="../">
+  <div class="app-shell" id="app">
+    <!-- 공통 헤더와 하단 내비게이션도 HTML에서 직접 수정할 수 있습니다. -->
+    <header class="site-header" id="siteHeader"><a class="brand" href="../index.html" aria-label="Parking Point 홈"><span class="brand-mark brand-mark-image"><img class="brand-logo-image" src="../assets/parking-point-logo.png" alt=""/></span><span class="brand-words"><strong>Parking Point</strong><small>서울시 주차장 표준데이터</small></span></a><nav class="header-auth" aria-label="계정 메뉴"><a class="header-auth-btn" id="headerLogin" href="../pages/login.html" aria-label="로그인" title="로그인">로그인</a><button class="header-auth-btn" id="headerLogout" type="button" data-action="logout" aria-label="로그아웃" title="로그아웃" hidden>로그아웃</button></nav></header>
+    <main id="main-content" tabindex="-1">
+      <div id="reservationDetailView" hidden>
+        <section class="reservation-top-card" aria-label="예약 정보">
+          <img class="reservation-detail-photo" id="reservationHeroImage" alt="주차장 대표 이미지" loading="eager"/>
+          <div class="status-bar"><strong id="reservationStatus">—</strong><span id="reservationUpcoming"></span></div>
+          <h1 id="reservationLot">—</h1>
+          <div class="reservation-info-rows">
+            <div><span>예약번호</span><strong id="reservationId">—</strong></div>
+            <div><span>이용 날짜·시간</span><strong id="reservationWhen">—</strong></div>
+            <div><span>총 이용 시간</span><strong id="reservationDuration">—</strong></div>
+            <div><span>차량번호</span><strong id="reservationPlate">—</strong></div>
+            <div><span>연락처</span><strong id="reservationPhone">—</strong></div>
+            <div class="reservation-info-price"><span>예상 금액</span><strong id="reservationFee">—</strong></div>
+          </div>
+        </section>
+        <div id="reservationActions" class="reservation-detail-actions">
+          <button class="btn primary" id="reservationEditButton" type="button" data-action="reservation-edit-open">예약 변경</button>
+          <button class="btn outline" id="reservationCancel" type="button" data-action="cancel">예약 취소</button>
+        </div>
+      </div>
+      <div id="reservationDetailMissing" hidden><div class="empty"><h2>예약 정보를 확인할 수 없어요</h2><a class="btn outline" href="../pages/my.html">마이페이지로 이동</a></div></div>
+    </main>
+    <!-- 예약 변경: 탐색 정보 팝업과 동일하게 현재 화면 위에 표시 -->
+    <div class="map-popup reservation-edit-modal" id="reservationEditDialog" hidden role="dialog" aria-modal="true" aria-labelledby="reservationEditTitle">
+      <div class="menu-scrim" data-action="reservation-edit-close" aria-hidden="true"></div>
+      <div class="map-popup-box reservation-edit-box">
+        <button class="map-popup-close" data-action="reservation-edit-close" type="button" aria-label="닫기">×</button>
+        <h2 id="reservationEditTitle">예약 변경</h2>
+        <p class="reservation-edit-lot" id="reservationEditLot">—</p>
+        <form id="reservationEditForm" class="form-stack">
+          <label>시작 날짜·시간<div class="reservation-edit-datetime"><input type="date" name="date" required aria-label="시작 날짜"/><input type="time" name="start" required aria-label="시작 시간"/></div></label>
+          <label>종료 날짜·시간<div class="reservation-edit-datetime"><input type="date" name="endDate" required aria-label="종료 날짜"/><input type="time" name="end" required aria-label="종료 시간"/></div></label>
+          <label>차량번호 *<input type="text" name="plate" required maxlength="20" placeholder="12가3456"/></label>
+          <label>연락처 *<input type="tel" name="phone" required inputmode="tel" maxlength="13" placeholder="010-0000-0000"/></label>
+          <div class="reservation-edit-summary"><span>총 이용 시간 <strong id="reservationEditDuration">—</strong></span><span>예상 금액 <strong class="price-highlight" id="reservationEditPrice">—</strong></span></div>
+          <p class="form-error" id="reservationEditError" role="alert" aria-live="polite"></p>
+          <button class="btn primary full" id="reservationEditSubmit" type="submit">변경 저장</button>
+        </form>
+      </div>
+    </div>
+    <div class="locate-dialog" id="reservationCancelDialog" hidden role="dialog" aria-modal="true" aria-labelledby="reservationCancelTitle">
+      <div class="menu-scrim" data-action="reservation-cancel-close" aria-hidden="true"></div>
+      <div class="locate-box"><h2 id="reservationCancelTitle">예약을 취소할까요?</h2><p id="reservationCancelInfo">—</p><div class="locate-actions"><button type="button" class="btn primary" data-action="reservation-cancel-yes" id="reservationCancelYes">예약 취소</button><button type="button" class="btn outline" data-action="reservation-cancel-close">돌아가기</button></div></div>
+    </div>
+    <nav class="bottom-nav" id="bottomNav" aria-label="주요 메뉴"><a class="nav-item " href="../index.html" ><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/></svg><span>홈</span></a><a class="nav-item " href="../pages/map.html" ><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg><span>탐색</span></a><a class="nav-item " href="../pages/my.html" ><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/></svg><span>마이</span></a></nav>
+    <div class="menu-overlay" id="menuOverlay" hidden>
+      <div class="menu-scrim" data-action="close-menu" aria-hidden="true"></div>
+      <aside class="menu-sheet" id="menuSheet" role="dialog" aria-modal="true" aria-labelledby="menuTitle" tabindex="-1">
+        <div class="menu-header">
+          <h2 id="menuTitle">전체 서비스</h2>
+          <button type="button" data-action="close-menu" id="menuCloseButton" class="icon-button" aria-label="전체 메뉴 닫기">×</button>
+        </div>
+        <nav class="menu-links" aria-label="전체 서비스 바로가기">
+          <p class="menu-group-title">주차장 탐색</p>
+          <a href="../index.html">홈</a>
+          <a href="../pages/map.html">지도에서 주차장 찾기</a>
+          <p class="menu-group-title">예약 서비스</p>
+          <a href="../pages/reserve.html">주차장 예약하기</a>
+          <a href="../pages/my.html">내 예약 확인 · 취소</a>
+          <a href="../pages/favorites.html">즐겨찾기</a>
+          <p class="menu-group-title">계정</p>
+          <a href="../pages/login.html" id="menuLogin">로그인</a>
+          <a href="../pages/signup.html" id="menuSignup">회원가입</a>
+          <button type="button" data-action="logout" id="menuLogout" hidden>로그아웃</button>
+        </nav>
+        <!-- TODO: 예약 상세·현장 이용은 예약 ID가 필요하므로 '내 예약 확인'에서 접근합니다. -->
+      </aside>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+</body>
+</html>
